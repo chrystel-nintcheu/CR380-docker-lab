@@ -760,6 +760,72 @@ assert_http_reachable() {
     fi
 }
 
+# -----------------------------------------------------------------------------
+# assert_http_contains — Check a URL returns HTTP 200 AND its body contains text
+# FR: Vérifier qu'une URL retourne HTTP 200 ET que la page contient un texte.
+#     Plus fiable que assert_http_reachable : un serveur Apache qui répond
+#     « 200 » avec une page vide ou un listing de dossier ne prouve pas que
+#     l'application (ex. Drupal) fonctionne vraiment. On réessaie quelques fois
+#     (toutes les 2 s) car l'application met du temps à démarrer.
+# EN: Check a URL returns HTTP 200 AND the page body contains some text.
+#     More reliable than assert_http_reachable: an Apache server answering
+#     "200" with an empty page or a directory listing does not prove the
+#     application (e.g. Drupal) really works. We retry a few times (every 2 s)
+#     because the application takes time to start.
+#
+# Usage: assert_http_contains "description" "url" "text" [max_tries]
+# -----------------------------------------------------------------------------
+assert_http_contains() {
+    local description="$1"
+    local url="$2"
+    local text="$3"
+    local max_tries="${4:-15}"
+
+    local http_code="000" body="" try
+    for (( try = 1; try <= max_tries; try++ )); do
+        # -L : suit les redirections / follows redirects
+        # -w : ajoute le code HTTP final à la fin de la sortie / appends final HTTP code
+        body=$(curl -sL --max-time 10 -w '\n%{http_code}' "${url}" 2>/dev/null || true)
+        http_code="${body##*$'\n'}"
+        if [[ "${http_code}" == "200" ]] && grep -qi -- "${text}" <<< "${body}"; then
+            pass "${description} (HTTP 200, contains '${text}')"
+            return 0
+        fi
+        sleep 2
+    done
+
+    fail "${description}" \
+         "HTTP 200 and page containing '${text}'" "HTTP ${http_code}" \
+         "Vérifiez le conteneur: docker logs <nom> / Check the container: docker logs <name>"
+    return 0
+}
+
+# -----------------------------------------------------------------------------
+# assert_docker_min_major — Check Docker Engine major version >= a minimum
+# FR: Vérifier que la version majeure de Docker Engine installée est >= minimum
+#     (ex. 29 pour Docker Engine 29.x). Affiche aussi la version complète.
+# EN: Check the installed Docker Engine major version is >= a minimum
+#     (e.g. 29 for Docker Engine 29.x). Also prints the full version.
+#
+# Usage: assert_docker_min_major min_major
+# -----------------------------------------------------------------------------
+assert_docker_min_major() {
+    local min_major="$1"
+    local version major
+    # FR: .Server.Version = version du moteur (daemon), pas seulement du client
+    # EN: .Server.Version = engine (daemon) version, not only the client
+    version=$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)
+    major="${version%%.*}"
+
+    if [[ "${major}" =~ ^[0-9]+$ ]] && (( major >= min_major )); then
+        pass "Docker Engine ${version} (>= ${min_major}.x) / Moteur Docker ${version}"
+    else
+        fail "Docker Engine version too old or unknown" \
+             ">= ${min_major}.x" "${version:-unknown}" \
+             "Réinstallez depuis le dépôt Docker officiel / Reinstall from the official Docker repository"
+    fi
+}
+
 # =============================================================================
 # VOLUME HELPERS / UTILITAIRES VOLUMES
 # =============================================================================

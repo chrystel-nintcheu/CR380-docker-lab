@@ -202,5 +202,27 @@ run_test() {
         "Essayez: sudo systemctl restart docker" \
         docker info
 
+    # -------------------------------------------------------------------------
+    # Verification: versions of Engine, Compose plugin and Buildx plugin
+    # FR: Vérification : versions du moteur, de Compose et de Buildx
+    # -------------------------------------------------------------------------
+    learn_pause \
+        "Le dépôt APT officiel installe toujours la dernière version stable.\nOn vérifie donc les versions installées :\n  docker version      → moteur (daemon) et client\n  docker compose version → plugin Compose (v2+, SANS tiret)\n  docker buildx version  → plugin de build avancé (BuildKit)\nLa version majeure minimale attendue est DOCKER_MIN_MAJOR=${DOCKER_MIN_MAJOR} (config.env)." \
+        "The official APT repository always installs the latest stable release.\nWe therefore check the installed versions:\n  docker version         → engine (daemon) and client\n  docker compose version → Compose plugin (v2+, NO hyphen)\n  docker buildx version  → advanced build plugin (BuildKit)\nThe minimum expected major version is DOCKER_MIN_MAJOR=${DOCKER_MIN_MAJOR} (config.env)."
+
+    assert_docker_min_major "${DOCKER_MIN_MAJOR}"
+
+    assert_output_contains \
+        "docker compose plugin installed / plugin docker compose installé" \
+        "Docker Compose version" \
+        "Installez: sudo apt-get install docker-compose-plugin" \
+        docker compose version
+
+    assert_output_contains \
+        "docker buildx plugin installed / plugin docker buildx installé" \
+        "buildx" \
+        "Installez: sudo apt-get install docker-buildx-plugin" \
+        docker buildx version
+
     section_summary
 }
