@@ -1,5 +1,29 @@
+# =============================================================================
+# Lab 07 — Réduire le poids d'une image / Reduce image size
+# =============================================================================
+# FR: Même résultat que dockerfile-structure, mais en UNE seule couche RUN et
+#     avec nettoyage du cache APT dans cette même couche.
+# EN: Same result as dockerfile-structure, but in ONE single RUN layer, with
+#     the APT cache cleaned in that same layer.
+# Build : docker build -t monimage:structure-slim -f dockerfiles/dockerfile-slim .
+# =============================================================================
+
+# FR: Image de départ : Nginx (même base que le lab 06 pour comparer les tailles).
+# EN: Starting image: Nginx (same base as lab 06 so sizes are comparable).
 FROM nginx
 
+# FR: Une seule couche : installer ET nettoyer dans la même instruction RUN.
+#     Un fichier supprimé dans une COUCHE SUIVANTE reste dans l'image ; il doit
+#     être supprimé dans la couche qui l'a créé pour gagner de la place.
+#       - `&&` enchaîne les commandes (stop au premier échec)
+#       - autoremove/clean/purge : retirent paquets inutiles et cache APT
+#       - rm -rf /var/lib/apt/lists/* : supprime l'index des paquets
+# EN: One single layer: install AND clean in the same RUN instruction.
+#     A file deleted in a LATER layer still exists in the image; it must be
+#     deleted in the layer that created it to actually save space.
+#       - `&&` chains commands (stops at the first failure)
+#       - autoremove/clean/purge: remove unused packages and the APT cache
+#       - rm -rf /var/lib/apt/lists/*: deletes the package index
 RUN apt-get update \
     && apt-get -y install vim \
        net-tools \
@@ -9,4 +33,5 @@ RUN apt-get update \
     && apt -y purge \
     && rm -rf /var/lib/apt/lists/*
 
+# FR: Répertoire de travail par défaut / EN: Default working directory
 WORKDIR /usr/share/nginx/html

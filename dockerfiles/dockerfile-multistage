@@ -1,33 +1,97 @@
-ARG UBUNTU_VERSION=jammy
-ARG PHP_VERSION=8.2-apache-bookworm
+# =============================================================================
+# Lab 08 — Build multi-stage : Drupal 11 sur PHP/Apache
+# Lab 08 — Multi-stage build: Drupal 11 on PHP/Apache
+# =============================================================================
+# FR: Deux étapes (stages) :
+#       1) « tmpbuilder » (Ubuntu + curl) télécharge Drupal ;
+#       2) l'image finale (PHP + Apache) ne COPIE que les fichiers de Drupal.
+#     Les couches d'Ubuntu, le cache APT et l'archive .tar.gz du stage 1 ne se
+#     retrouvent donc PAS dans l'image finale (elle reste plus légère).
+# EN: Two stages:
+#       1) "tmpbuilder" (Ubuntu + curl) downloads Drupal;
+#       2) the final image (PHP + Apache) only COPIES Drupal's files.
+#     Ubuntu's layers, the APT cache and the .tar.gz archive from stage 1
+#     therefore do NOT end up in the final image (it stays lighter).
+#
+# Build (les valeurs viennent de config.env / values come from config.env):
+#   docker build --build-arg UBUNTU_VERSION=noble \
+#                --build-arg PHP_VERSION=8.3-apache-bookworm \
+#                --build-arg DRUPAL_VERSION=11.4.14 \
+#                -t monimage:multi-stage -f dockerfiles/dockerfile-multistage .
+# =============================================================================
 
+# FR: ARG placés AVANT le premier FROM : ils servent à choisir les images de base.
+#     Les valeurs ci-dessous sont les défauts ; --build-arg les remplace.
+# EN: ARGs placed BEFORE the first FROM: they select the base images.
+#     The values below are defaults; --build-arg overrides them.
+ARG UBUNTU_VERSION=noble
+ARG PHP_VERSION=8.3-apache-bookworm
+
+# ----------------------------- Stage 1 : builder -----------------------------
+# FR: Étape temporaire nommée « tmpbuilder » (référencée plus bas par COPY --from).
+# EN: Temporary stage named "tmpbuilder" (referenced below by COPY --from).
 FROM ubuntu:${UBUNTU_VERSION} AS tmpbuilder
 
-ARG DRUPAL_VERSION
+# FR: Un ARG déclaré avant FROM n'est pas visible dans le stage : on le redéclare.
+#     Drupal 10 est en fin de vie (9 déc. 2026) → version 11 par défaut.
+# EN: An ARG declared before FROM is not visible inside the stage: redeclare it.
+#     Drupal 10 reaches end of life (9 Dec 2026) → version 11 by default.
+ARG DRUPAL_VERSION=11.4.14
 
+# FR: Variables d'environnement utilisées pour construire l'URL de téléchargement.
+# EN: Environment variables used to build the download URL.
 ENV DRUPAL_VERSION=${DRUPAL_VERSION}
 ENV DRUPAL_DIR=/tmp/drupal_src
 ENV DRUPAL_BUCKET=https://ftp.drupal.org/files/projects
 ENV DRUPAL_FILE=drupal-${DRUPAL_VERSION}.tar.gz
 
+# FR: Installe curl ET ca-certificates. --no-install-recommends n'installe pas
+#     ca-certificates (simple « recommandation » de curl) ; sans lui, curl ne
+#     peut pas vérifier le certificat HTTPS de drupal.org. Ce stage est jeté
+#     après le build : le dossier 777 n'atteint jamais l'image finale.
+# EN: Installs curl AND ca-certificates. --no-install-recommends skips
+#     ca-certificates (only a "recommendation" of curl); without it curl cannot
+#     verify drupal.org's HTTPS certificate. This stage is discarded after the
+#     build: the 777 folder never reaches the final image.
 RUN apt-get update \
-    && apt-get -y install --no-install-recommends curl \
+    && apt-get -y install --no-install-recommends curl ca-certificates \
     && mkdir -p ${DRUPAL_DIR} \
     && chmod -R 777 ${DRUPAL_DIR}
 
+# FR: Dossier de travail du stage 1 / EN: Working directory of stage 1
 WORKDIR ${DRUPAL_DIR}
 
-RUN curl --insecure -fSL ${DRUPAL_BUCKET}/${DRUPAL_FILE} -o drupal.tar.gz \
+# FR: Télécharge l'archive (HTTPS vérifié : jamais de `curl --insecure` !),
+#     l'extrait sans le dossier racine (--strip-components=1), liste le contenu
+#     puis supprime l'archive.
+# EN: Downloads the archive (HTTPS verified: never use `curl --insecure`!),
+#     extracts it without its root folder (--strip-components=1), lists the
+#     content then deletes the archive.
+RUN curl -fSL ${DRUPAL_BUCKET}/${DRUPAL_FILE} -o drupal.tar.gz \
     && tar -xz --strip-components=1 -f drupal.tar.gz \
     && ls -lt \
     && rm -f drupal.tar.gz
 
+# ----------------------------- Stage 2 : final -------------------------------
+# FR: Image finale : PHP + Apache. Drupal 11 exige PHP >= 8.3.
+# EN: Final image: PHP + Apache. Drupal 11 requires PHP >= 8.3.
 FROM php:${PHP_VERSION}
 
+# FR: Dossier servi par Apache (DocumentRoot) / EN: Folder served by Apache
 ENV APACHE_DOCUMENT_ROOT=/var/www/html
 
+# FR: Déclare ce dossier comme volume (données persistantes — voir lab 11).
+# EN: Declares this folder as a volume (persistent data — see lab 11).
 VOLUME ${APACHE_DOCUMENT_ROOT}
 
+# FR: Une seule couche : paquets système + extensions PHP requises par Drupal
+#     (gd = images, opcache = performances, zip = archives), config Apache
+#     (ServerName, DocumentRoot, mod_rewrite pour les URL propres), puis
+#     nettoyage du cache APT pour alléger l'image.
+# EN: One single layer: system packages + PHP extensions required by Drupal
+#     (gd = images, opcache = performance, zip = archives), Apache config
+#     (ServerName, DocumentRoot, mod_rewrite for clean URLs), then APT cache
+#     cleanup to keep the image small.
 RUN apt-get update \
     && apt-get -y install --no-install-recommends \
        vim \
@@ -54,10 +118,23 @@ RUN apt-get update \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && a2enmod rewrite
 
+# FR: Dossier de travail du stage final / EN: Working directory of the final stage
 WORKDIR ${APACHE_DOCUMENT_ROOT}
 
+# FR: COPY --from=tmpbuilder : récupère SEULEMENT les fichiers Drupal du stage 1
+#     (rien d'Ubuntu ni de curl). --chown donne les fichiers à Apache (www-data).
+# EN: COPY --from=tmpbuilder: takes ONLY the Drupal files from stage 1
+#     (nothing from Ubuntu or curl). --chown gives the files to Apache (www-data).
 COPY --chown=www-data:www-data --from=tmpbuilder /tmp/drupal_src ${APACHE_DOCUMENT_ROOT}
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# FR: Copie le binaire Composer depuis l'image officielle « composer:2 ».
+#     On épingle la version majeure (2) au lieu de « latest » : un build
+#     reproductible ne doit pas changer tout seul quand une v3 sortira.
+# EN: Copies the Composer binary from the official "composer:2" image.
+#     We pin the major version (2) instead of "latest": a reproducible build
+#     must not change by itself when a v3 is released.
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# FR: Documente le port d'écoute d'Apache (on le publie avec `docker run -p`).
+# EN: Documents Apache's listening port (published with `docker run -p`).
 EXPOSE 80

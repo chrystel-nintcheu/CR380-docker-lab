@@ -1,8 +1,34 @@
+# =============================================================================
+# Lab 06 — Structure d'une image / Image structure
+# =============================================================================
+# FR: Dockerfile VOLONTAIREMENT non optimisé : chaque instruction RUN crée une
+#     couche (layer) distincte. Utilisez `docker history monimage:structure`
+#     pour les voir, puis comparez avec dockerfile-slim (lab 07).
+# EN: Deliberately NOT optimized Dockerfile: each RUN instruction creates a
+#     separate layer. Use `docker history monimage:structure` to see them,
+#     then compare with dockerfile-slim (lab 07).
+# Build : docker build -t monimage:structure -f dockerfiles/dockerfile-structure .
+# =============================================================================
+
+# FR: Image de départ : le serveur web Nginx (tag « latest » par défaut).
+# EN: Starting image: the Nginx web server ("latest" tag by default).
 FROM nginx
 
+# FR: Couche 1 — met à jour l'index des paquets APT.
+# EN: Layer 1 — refreshes the APT package index.
 RUN apt-get update --fix-missing
+# FR: Couche 2 — installe l'éditeur vim.
+# EN: Layer 2 — installs the vim editor.
 RUN apt-get -y install vim
+# FR: Couche 3 — installe les outils réseau (ifconfig, netstat).
+# EN: Layer 3 — installs network tools (ifconfig, netstat).
 RUN apt-get -y install net-tools
+# FR: Couche 4 — installe curl pour tester HTTP depuis le conteneur.
+# EN: Layer 4 — installs curl to test HTTP from inside the container.
 RUN apt-get -y install curl
 
+# FR: Répertoire de travail par défaut (là où Nginx sert ses pages).
+#     C'est aussi le dossier ouvert par `docker exec -it <ct> bash`.
+# EN: Default working directory (where Nginx serves its pages).
+#     It is also the folder opened by `docker exec -it <ct> bash`.
 WORKDIR /usr/share/nginx/html

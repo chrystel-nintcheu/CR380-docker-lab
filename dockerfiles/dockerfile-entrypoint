@@ -1,37 +1,90 @@
-ARG UBUNTU_VERSION=jammy
-ARG PHP_VERSION=8.2-apache-bookworm
+# =============================================================================
+# Lab 09 — ENTRYPOINT et CMD / ENTRYPOINT and CMD
+# =============================================================================
+# FR: Même image Drupal 11 que le lab 08, mais la configuration d'Apache n'est
+#     plus faite pendant le build : elle est faite au DÉMARRAGE du conteneur par
+#     le script entrypoint.sh (ENTRYPOINT), qui exécute ensuite la CMD.
+#       - ENTRYPOINT = la commande fixe lancée à chaque démarrage
+#       - CMD        = les arguments par défaut, remplaçables avec `docker run`
+# EN: Same Drupal 11 image as lab 08, but Apache is no longer configured at
+#     build time: it is configured when the container STARTS by the
+#     entrypoint.sh script (ENTRYPOINT), which then runs the CMD.
+#       - ENTRYPOINT = the fixed command run at every start
+#       - CMD        = default arguments, overridable with `docker run`
+#
+# Build (les valeurs viennent de config.env / values come from config.env):
+#   docker build --build-arg UBUNTU_VERSION=noble \
+#                --build-arg PHP_VERSION=8.3-apache-bookworm \
+#                --build-arg DRUPAL_VERSION=11.4.14 \
+#                -t img:entrypoint -f dockerfiles/dockerfile-entrypoint .
+# =============================================================================
 
+# FR: Voir dockerfile-multistage pour le détail des ARG (valeurs par défaut).
+# EN: See dockerfile-multistage for details on the ARGs (default values).
+ARG UBUNTU_VERSION=noble
+ARG PHP_VERSION=8.3-apache-bookworm
+
+# ----------------------------- Stage 1 : builder -----------------------------
+# FR: Étape temporaire qui télécharge Drupal / EN: Temporary stage that downloads Drupal
 FROM ubuntu:${UBUNTU_VERSION} AS tmpbuilder
 
-ARG DRUPAL_VERSION
+# FR: ARG redéclaré dans le stage (Drupal 11, car Drupal 10 est en fin de vie).
+# EN: ARG redeclared inside the stage (Drupal 11, since Drupal 10 is end of life).
+ARG DRUPAL_VERSION=11.4.14
 
+# FR: Variables utilisées pour construire l'URL de téléchargement.
+# EN: Variables used to build the download URL.
 ENV DRUPAL_VERSION=${DRUPAL_VERSION}
 ENV DRUPAL_DIR=/tmp/drupal_src
 ENV DRUPAL_BUCKET=https://ftp.drupal.org/files/projects
 ENV DRUPAL_FILE=drupal-${DRUPAL_VERSION}.tar.gz
 
+# FR: curl + ca-certificates : ce dernier est nécessaire pour vérifier le
+#     certificat HTTPS (--no-install-recommends ne l'installe pas tout seul).
+# EN: curl + ca-certificates: the latter is needed to verify the HTTPS
+#     certificate (--no-install-recommends does not install it by itself).
 RUN apt-get update \
-    && apt-get -y install --no-install-recommends curl \
+    && apt-get -y install --no-install-recommends curl ca-certificates \
     && mkdir -p ${DRUPAL_DIR} \
     && chmod -R 777 ${DRUPAL_DIR}
 
+# FR: Dossier de travail du stage 1 / EN: Working directory of stage 1
 WORKDIR ${DRUPAL_DIR}
 
-RUN curl --insecure -fSL ${DRUPAL_BUCKET}/${DRUPAL_FILE} -o drupal.tar.gz \
+# FR: Téléchargement avec HTTPS vérifié (jamais `curl --insecure`), extraction
+#     puis suppression de l'archive.
+# EN: Download with verified HTTPS (never `curl --insecure`), extraction then
+#     deletion of the archive.
+RUN curl -fSL ${DRUPAL_BUCKET}/${DRUPAL_FILE} -o drupal.tar.gz \
     && tar -xz --strip-components=1 -f drupal.tar.gz \
     && ls -lt \
     && rm -f drupal.tar.gz
 
+# ----------------------------- Stage 2 : final -------------------------------
+# FR: Image finale PHP + Apache (Drupal 11 exige PHP >= 8.3).
+# EN: Final PHP + Apache image (Drupal 11 requires PHP >= 8.3).
 FROM php:${PHP_VERSION}
 
+# FR: Dossier servi par Apache; lu par entrypoint.sh au démarrage.
+# EN: Folder served by Apache; read by entrypoint.sh at startup.
 ENV APACHE_DOCUMENT_ROOT=/var/www/html
 
+# FR: Données persistantes (voir lab 11) / EN: Persistent data (see lab 11)
 VOLUME ${APACHE_DOCUMENT_ROOT}
 
+# FR: Copie le script d'entrée dans l'image (il sera exécuté au démarrage).
+# EN: Copies the entry script into the image (it will run at startup).
 COPY entrypoint.sh /usr/bin
 
+# FR: Rend le script exécutable / EN: Makes the script executable
 RUN chmod +x /usr/bin/entrypoint.sh
 
+# FR: Paquets système + extensions PHP requises par Drupal (gd, opcache, zip),
+#     puis nettoyage du cache APT. La config Apache n'est PAS ici : elle est
+#     dans entrypoint.sh.
+# EN: System packages + PHP extensions required by Drupal (gd, opcache, zip),
+#     then APT cache cleanup. Apache config is NOT here: it lives in
+#     entrypoint.sh.
 RUN apt-get update \
     && apt-get -y install --no-install-recommends \
        vim \
@@ -54,14 +107,30 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /var/log/apache2/*
 
+# FR: Dossier de travail du stage final / EN: Working directory of the final stage
 WORKDIR ${APACHE_DOCUMENT_ROOT}
 
+# FR: Récupère seulement les fichiers Drupal du stage 1, propriété de www-data.
+# EN: Takes only the Drupal files from stage 1, owned by www-data.
 COPY --chown=www-data:www-data --from=tmpbuilder /tmp/drupal_src ${APACHE_DOCUMENT_ROOT}
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# FR: Composer 2 (version majeure épinglée au lieu de « latest » : reproductible).
+# EN: Composer 2 (major version pinned instead of "latest": reproducible).
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# FR: Documente le port d'écoute d'Apache / EN: Documents Apache's listening port
 EXPOSE 80
 
+# FR: CMD = commande PAR DÉFAUT transmise à l'ENTRYPOINT (forme exec, en JSON).
+#     Remplaçable : `docker run img:entrypoint bash` lance bash à la place.
+# EN: CMD = DEFAULT command passed to the ENTRYPOINT (exec form, JSON).
+#     Overridable: `docker run img:entrypoint bash` runs bash instead.
 CMD ["apachectl", "-D", "FOREGROUND"]
 
+# FR: ENTRYPOINT = programme TOUJOURS exécuté en premier (entrypoint.sh), qui
+#     termine par `exec "$@"` pour lancer la CMD. Remplaçable seulement avec
+#     `docker run --entrypoint`.
+# EN: ENTRYPOINT = program ALWAYS run first (entrypoint.sh), which ends with
+#     `exec "$@"` to launch the CMD. Only replaceable with
+#     `docker run --entrypoint`.
 ENTRYPOINT ["entrypoint.sh"]
