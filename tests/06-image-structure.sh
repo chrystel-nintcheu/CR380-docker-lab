@@ -85,8 +85,8 @@ run_test() {
     # FR: Observer la structure en couches avec docker history
     # -------------------------------------------------------------------------
     learn_pause \
-        "docker history montre les couches de l'image.\nOn devrait voir les instructions FROM, RUN (×4) et WORKDIR.\nChaque RUN crée une couche distincte — c'est pourquoi la taille est ~250MB." \
-        "docker history shows the image layers.\nWe should see FROM, RUN (×4), and WORKDIR instructions.\nEach RUN creates a distinct layer — that's why the size is ~250MB."
+        "docker history montre les couches de l'image.\nOn devrait voir les instructions FROM, RUN (×4) et WORKDIR.\nChaque RUN crée une couche distincte — c'est pourquoi la taille est ~350MB\n(indicatif, selon la version de l'image nginx)." \
+        "docker history shows the image layers.\nWe should see FROM, RUN (×4), and WORKDIR instructions.\nEach RUN creates a distinct layer — that's why the size is ~350MB\n(indicative, depends on the nginx image version)."
 
     assert_output_not_empty \
         "docker history has output / docker history a une sortie" \

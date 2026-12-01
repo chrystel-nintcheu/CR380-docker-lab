@@ -49,8 +49,8 @@ run_test() {
 
     # Pull nginx:alpine
     learn_pause \
-        "L'image Alpine est beaucoup plus légère (~40MB au lieu de ~190MB)\ncar elle est basée sur Alpine Linux, une distribution minimaliste." \
-        "The Alpine image is much lighter (~40MB instead of ~190MB)\nbecause it's based on Alpine Linux, a minimalist distribution."
+        "L'image Alpine est beaucoup plus légère (~100MB au lieu de ~240MB)\ncar elle est basée sur Alpine Linux, une distribution minimaliste.\n(Tailles indicatives affichées par « docker images » ; elles évoluent\navec les mises à jour des images.)" \
+        "The Alpine image is much lighter (~100MB instead of ~240MB)\nbecause it's based on Alpine Linux, a minimalist distribution.\n(Indicative sizes as shown by \"docker images\"; they change as the\nimages are updated.)"
 
     run_cmd "Pull nginx:alpine" "${TIMEOUT_PULL}" \
         docker pull "${IMAGE_NGINX_ALPINE}" || true
