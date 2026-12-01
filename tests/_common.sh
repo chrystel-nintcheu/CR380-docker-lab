@@ -630,7 +630,13 @@ assert_container_running() {
 # -----------------------------------------------------------------------------
 cleanup_container() {
     local name="$1"
-    docker rm -f "${name}" &>/dev/null || true
+    # FR: -f arrête le conteneur s'il tourne ; -v supprime AUSSI ses volumes
+    #     anonymes (créés par l'instruction VOLUME des images Drupal). Sans -v,
+    #     ces volumes restent sur le disque après la suppression du conteneur.
+    # EN: -f stops the container if running; -v ALSO removes its anonymous
+    #     volumes (created by the VOLUME instruction of the Drupal images).
+    #     Without -v, those volumes stay on disk after the container is removed.
+    docker rm -fv "${name}" &>/dev/null || true
     log "Cleanup: removed container ${name}"
 }
 

@@ -46,12 +46,12 @@ CONTAINERS=(
 )
 
 learn_pause \
-    "Étape 1 — Conteneurs.\nOn supprime les conteneurs créés pendant les labs avec :\n  docker rm -f <nom>\n(-f arrête le conteneur s'il tourne encore, puis le supprime)." \
-    "Step 1 — Containers.\nWe remove the containers created during the labs with:\n  docker rm -f <name>\n(-f stops the container if it is still running, then removes it)."
+    "Étape 1 — Conteneurs.\nOn supprime les conteneurs créés pendant les labs avec :\n  docker rm -fv <nom>\n(-f arrête le conteneur s'il tourne encore, puis le supprime ;\n -v supprime aussi ses volumes anonymes, sinon ils restent sur le disque)." \
+    "Step 1 — Containers.\nWe remove the containers created during the labs with:\n  docker rm -fv <name>\n(-f stops the container if it is still running, then removes it;\n -v also removes its anonymous volumes, otherwise they stay on disk)."
 
 for ct in "${CONTAINERS[@]}"; do
   if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$ct"; then
-    if docker rm -f "$ct" &>/dev/null; then
+    if docker rm -fv "$ct" &>/dev/null; then
       pass "[$step] Conteneur supprimé / Container removed: $ct"
       PASSED=$((PASSED + 1))
     else
@@ -167,6 +167,28 @@ if docker system prune -f &>/dev/null; then
   PASSED=$((PASSED + 1))
 else
   fail "[$step] Nettoyage système échoué / System prune failed"
+  FAILED=$((FAILED + 1))
+fi
+
+step=$((step + 1))
+
+# ═══════════════════════════════════════════════════════════════════════════
+# STEP 6 — Vérifier qu'aucun volume orphelin ne reste / Check no orphan volume remains
+# ═══════════════════════════════════════════════════════════════════════════
+# FR: Un volume « dangling » n'est plus utilisé par aucun conteneur. Ils
+#     proviennent surtout de l'instruction VOLUME des Dockerfiles quand on
+#     supprime un conteneur sans l'option -v.
+# EN: A "dangling" volume is no longer used by any container. They mostly come
+#     from the Dockerfiles' VOLUME instruction when a container is removed
+#     without the -v option.
+dangling_volumes=$(docker volume ls -q --filter dangling=true 2>/dev/null)
+if [[ -z "$dangling_volumes" ]]; then
+  pass "[$step] Aucun volume orphelin / No orphan volume left"
+  PASSED=$((PASSED + 1))
+else
+  fail "[$step] Volumes orphelins restants / Orphan volumes left: $(echo "$dangling_volumes" | head -3 | tr '\n' ' ')" \
+       "aucun volume orphelin / no orphan volume" "$(echo "$dangling_volumes" | wc -l) volume(s)" \
+       "Exécutez: docker volume prune -f / Run: docker volume prune -f"
   FAILED=$((FAILED + 1))
 fi
 
