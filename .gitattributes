@@ -1,0 +1,15 @@
+# FR: Les scripts et Dockerfiles s'exécutent dans une VM/conteneur Linux : ils
+#     doivent TOUJOURS avoir des fins de ligne LF, même si le dépôt est cloné
+#     sous Windows (sinon "$'\r': command not found" / "syntax error").
+# EN: Scripts and Dockerfiles run inside a Linux VM/container: they must ALWAYS
+#     use LF line endings, even when the repo is cloned on Windows (otherwise
+#     "$'\r': command not found" / "syntax error").
+* text=auto
+*.sh text eol=lf
+*.env text eol=lf
+*.yaml text eol=lf
+dockerfiles/* text eol=lf
+run-labs.sh text eol=lf
+run-teacher-validation.sh text eol=lf
+# FR: Le script .bat de Windows garde CRLF / EN: the Windows .bat keeps CRLF
+*.bat text eol=crlf
