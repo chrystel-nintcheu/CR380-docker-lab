@@ -80,6 +80,22 @@ run_test() {
 
     assert_image_exists "${IMG_ENTRYPOINT}"
 
+    # FR: `docker image inspect` montre l'ENTRYPOINT et la CMD enregistrés dans
+    #     l'image (forme exec = tableau JSON).
+    # EN: `docker image inspect` shows the ENTRYPOINT and CMD stored in the
+    #     image (exec form = JSON array).
+    assert_output_contains \
+        "Image ENTRYPOINT is entrypoint.sh / L'ENTRYPOINT de l'image est entrypoint.sh" \
+        "entrypoint.sh" \
+        "Vérifiez la ligne ENTRYPOINT du Dockerfile" \
+        docker image inspect "${IMG_ENTRYPOINT}" --format '{{json .Config.Entrypoint}}'
+
+    assert_output_contains \
+        "Image default CMD is apachectl / La CMD par défaut est apachectl" \
+        "apachectl" \
+        "Vérifiez la ligne CMD du Dockerfile" \
+        docker image inspect "${IMG_ENTRYPOINT}" --format '{{json .Config.Cmd}}'
+
     # -------------------------------------------------------------------------
     # Step 3: Run with default CMD
     # FR: Exécuter avec la CMD par défaut
@@ -100,12 +116,13 @@ run_test() {
     fi
 
     wait_for_container "${container_name}" || true
-    sleep 5
 
-    # Verify Apache is running (default CMD)
-    assert_http_reachable \
-        "Apache responds on port ${PORT_ENTRYPOINT} (default CMD)" \
-        "http://localhost:${PORT_ENTRYPOINT}"
+    # FR: Drupal doit vraiment répondre (page d'installation), pas seulement Apache.
+    # EN: Drupal must really answer (installer page), not just Apache.
+    assert_http_contains \
+        "Drupal responds on port ${PORT_ENTRYPOINT} (default CMD) / Drupal répond (CMD par défaut)" \
+        "http://localhost:${PORT_ENTRYPOINT}/core/install.php" \
+        "Drupal"
 
     cleanup_container "${container_name}"
 

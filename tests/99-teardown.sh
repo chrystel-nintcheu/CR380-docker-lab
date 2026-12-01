@@ -45,6 +45,10 @@ CONTAINERS=(
   "$CT_COPY"
 )
 
+learn_pause \
+    "Étape 1 — Conteneurs.\nOn supprime les conteneurs créés pendant les labs avec :\n  docker rm -f <nom>\n(-f arrête le conteneur s'il tourne encore, puis le supprime)." \
+    "Step 1 — Containers.\nWe remove the containers created during the labs with:\n  docker rm -f <name>\n(-f stops the container if it is still running, then removes it)."
+
 for ct in "${CONTAINERS[@]}"; do
   if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$ct"; then
     if docker rm -f "$ct" &>/dev/null; then
@@ -71,6 +75,10 @@ IMAGES=(
   "$IMG_ENTRYPOINT"
 )
 
+learn_pause \
+    "Étape 2 — Images construites par vous.\nOn supprime les images créées avec « docker build » :\n  docker rmi -f <image>\nUne image ne peut être supprimée que si aucun conteneur ne l'utilise\n(d'où l'ordre : conteneurs d'abord, images ensuite)." \
+    "Step 2 — Images you built.\nWe remove the images created with \"docker build\":\n  docker rmi -f <image>\nAn image can only be removed if no container uses it\n(hence the order: containers first, then images)."
+
 for img in "${IMAGES[@]}"; do
   if docker image inspect "$img" &>/dev/null; then
     if docker rmi -f "$img" &>/dev/null; then
@@ -96,8 +104,13 @@ PULLED_IMAGES=(
   "$IMAGE_DEBIAN"
   "$IMAGE_UBUNTU"
   "$IMAGE_PHP"
+  "$IMAGE_COMPOSER"
   "$IMAGE_HELLO"
 )
+
+learn_pause \
+    "Étape 3 — Images téléchargées de Docker Hub.\nnginx, debian, ubuntu, php, composer, hello-world… Elles seront\ntéléchargées à nouveau si vous refaites les labs." \
+    "Step 3 — Images pulled from Docker Hub.\nnginx, debian, ubuntu, php, composer, hello-world… They will be\ndownloaded again if you redo the labs."
 
 for img in "${PULLED_IMAGES[@]}"; do
   if docker image inspect "$img" &>/dev/null; then
@@ -122,6 +135,10 @@ VOLUMES=(
   "$VOL_NAME"
 )
 
+learn_pause \
+    "Étape 4 — Volumes.\nUn volume survit à la suppression du conteneur : il doit être supprimé\nexplicitement avec « docker volume rm <nom> ». Les données qu'il contient\nsont PERDUES définitivement." \
+    "Step 4 — Volumes.\nA volume survives container removal: it must be removed explicitly\nwith \"docker volume rm <name>\". The data it holds is PERMANENTLY lost."
+
 for vol in "${VOLUMES[@]}"; do
   if docker volume inspect "$vol" &>/dev/null; then
     if docker volume rm "$vol" &>/dev/null; then
@@ -141,6 +158,10 @@ done
 # ═══════════════════════════════════════════════════════════════════════════
 # STEP 5 — Nettoyage final / Final prune
 # ═══════════════════════════════════════════════════════════════════════════
+learn_pause \
+    "Étape 5 — Nettoyage final.\n« docker system prune -f » supprime les ressources orphelines :\nconteneurs arrêtés, réseaux inutilisés et images « dangling »." \
+    "Step 5 — Final prune.\n\"docker system prune -f\" removes orphaned resources:\nstopped containers, unused networks and dangling images."
+
 if docker system prune -f &>/dev/null; then
   pass "[$step] Nettoyage système réussi / System prune succeeded"
   PASSED=$((PASSED + 1))

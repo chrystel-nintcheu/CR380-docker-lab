@@ -5,11 +5,11 @@
 #
 # FR: Construire une application Drupal avec un build multi-stage.
 #     Couvre: multi-stage builds, ARG/ENV, COPY --from, VOLUME, EXPOSE,
-#     Drupal 10 avec PHP/Apache.
+#     Drupal 11 avec PHP/Apache.
 #
 # EN: Build a Drupal application with a multi-stage build.
 #     Covers: multi-stage builds, ARG/ENV, COPY --from, VOLUME, EXPOSE,
-#     Drupal 10 with PHP/Apache.
+#     Drupal 11 with PHP/Apache.
 #
 # GitBook: ${GITBOOK_BASE_URL}/docker-lab/image/multi-stage-builds
 # Depends on: 07
@@ -33,8 +33,8 @@ run_test() {
     # FR: Comprendre les builds multi-stage
     # -------------------------------------------------------------------------
     learn_pause \
-        "Un build multi-stage utilise plusieurs FROM dans un Dockerfile.\n\nStage 1 (tmpbuilder): Ubuntu + curl → télécharge Drupal\nStage 2 (final): PHP/Apache → copie Drupal depuis stage 1\n\nL'image finale ne contient PAS Ubuntu ni curl — seulement\nce dont Drupal a besoin pour fonctionner." \
-        "A multi-stage build uses multiple FROM in a Dockerfile.\n\nStage 1 (tmpbuilder): Ubuntu + curl → downloads Drupal\nStage 2 (final): PHP/Apache → copies Drupal from stage 1\n\nThe final image does NOT contain Ubuntu or curl — only\nwhat Drupal needs to run."
+        "Un build multi-stage utilise plusieurs FROM dans un Dockerfile.\n\nStage 1 (tmpbuilder): Ubuntu + curl → télécharge Drupal\nStage 2 (final): PHP/Apache → copie Drupal depuis stage 1\n\nL'image finale ne contient PAS les couches d'Ubuntu, le cache APT\nni l'archive .tar.gz du stage 1 — seulement ce dont Drupal a besoin." \
+        "A multi-stage build uses multiple FROM in a Dockerfile.\n\nStage 1 (tmpbuilder): Ubuntu + curl → downloads Drupal\nStage 2 (final): PHP/Apache → copies Drupal from stage 1\n\nThe final image does NOT contain Ubuntu's layers, the APT cache\nor the .tar.gz archive from stage 1 — only what Drupal needs."
 
     if [[ -f "${dockerfile}" ]]; then
         pass "Multi-stage Dockerfile found / Dockerfile multi-stage trouvé"
@@ -93,43 +93,48 @@ run_test() {
 
     wait_for_container "${container_name}" || true
 
-    # Give Apache/PHP time to start
-    sleep 5
-
     # -------------------------------------------------------------------------
     # Step 4: Verify HTTP access
     # FR: Vérifier l'accès HTTP
     # -------------------------------------------------------------------------
     learn_pause \
-        "Vérifions que Drupal répond sur le port ${PORT_DRUPAL}.\nOn attend un code HTTP 200 ou 302 (redirection vers l'installation)." \
-        "Let's verify Drupal responds on port ${PORT_DRUPAL}.\nWe expect HTTP 200 or 302 (redirect to installation)."
+        "Vérifions que Drupal répond sur le port ${PORT_DRUPAL}.\nOn demande la page d'installation /core/install.php : elle doit\nrépondre HTTP 200 ET contenir le mot « Drupal ». Un simple « 200 »\nne suffirait pas : Apache pourrait répondre avec une page vide." \
+        "Let's verify Drupal responds on port ${PORT_DRUPAL}.\nWe request the installer page /core/install.php: it must answer\nHTTP 200 AND contain the word \"Drupal\". A bare \"200\" would not be\nenough: Apache could answer with an empty page."
 
-    assert_http_reachable \
-        "Drupal responds on port ${PORT_DRUPAL} / Drupal répond sur le port ${PORT_DRUPAL}" \
-        "http://localhost:${PORT_DRUPAL}"
+    assert_http_contains \
+        "Drupal installer responds on port ${PORT_DRUPAL} / Installateur Drupal sur le port ${PORT_DRUPAL}" \
+        "http://localhost:${PORT_DRUPAL}/core/install.php" \
+        "Drupal"
 
     # -------------------------------------------------------------------------
     # Step 5: Verify multi-stage benefits
     # FR: Vérifier les avantages du multi-stage
     # -------------------------------------------------------------------------
     learn_pause \
-        "Vérifions que l'image finale ne contient pas Ubuntu (le builder).\nLe stage tmpbuilder est utilisé uniquement pour le téléchargement." \
-        "Let's verify the final image doesn't contain Ubuntu (the builder).\nThe tmpbuilder stage is used only for downloading."
+        "Vérifions que l'image finale est bien basée sur PHP (et non sur\nUbuntu, le builder) avec la version choisie dans config.env." \
+        "Let's verify the final image is really based on PHP (not on\nUbuntu, the builder) with the version chosen in config.env."
 
-    # Check that the final image is PHP-based, not Ubuntu-based
-    run_cmd "Inspect base image" "${TIMEOUT_DEFAULT}" \
-        docker exec "${container_name}" php --version || true
-    if (( CMD_EXIT_CODE == 0 )); then
-        pass "PHP is available in final image (correct base)"
-    else
-        fail "PHP not found in final image" "PHP available" "not found" \
-             "L'image finale devrait être basée sur php:apache"
-    fi
+    # FR: PHP_VERSION="8.3-apache-bookworm" → on extrait "8.3" pour comparer.
+    # EN: PHP_VERSION="8.3-apache-bookworm" → we extract "8.3" to compare.
+    local expected_php="${PHP_VERSION%%-*}"
+    assert_output_contains \
+        "Final image runs PHP ${expected_php} / L'image finale exécute PHP ${expected_php}" \
+        "PHP ${expected_php}" \
+        "L'image finale devrait être basée sur php:${PHP_VERSION}" \
+        docker exec "${container_name}" php --version
+
+    # FR: La version de Drupal installée doit être celle demandée (build-arg).
+    # EN: The installed Drupal version must be the requested one (build-arg).
+    assert_output_contains \
+        "Drupal ${DRUPAL_VERSION} installed in the image / Drupal ${DRUPAL_VERSION} présent dans l'image" \
+        "VERSION = '${DRUPAL_VERSION}'" \
+        "Vérifiez --build-arg DRUPAL_VERSION=${DRUPAL_VERSION}" \
+        docker exec "${container_name}" grep "const VERSION" "${VOL_MOUNT}/core/lib/Drupal.php"
 
     # Composer should be available via COPY --from=composer
     assert_success \
         "Composer is available (COPY --from=composer)" \
-        "composer doit être copié depuis l'image composer:latest" \
+        "composer doit être copié depuis l'image composer:2" \
         docker exec "${container_name}" composer --version
 
     # -------------------------------------------------------------------------
