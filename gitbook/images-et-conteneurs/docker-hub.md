@@ -42,7 +42,7 @@ docker pull nginx:alpine    # Tag spécifique: Alpine
 docker images nginx
 ```
 
-Comparez les tailles : `nginx:latest` (~190MB) vs `nginx:alpine` (~40MB).
+Comparez les tailles : `nginx:latest` (~240MB) vs `nginx:alpine` (~100MB). *(Tailles indicatives affichées par `docker images` ; elles évoluent avec les mises à jour des images.)*
 
 ### 4. Inspecter une image
 
@@ -115,7 +115,7 @@ docker pull nginx:alpine    # Specific tag: Alpine
 docker images nginx
 ```
 
-Compare sizes: `nginx:latest` (~190MB) vs `nginx:alpine` (~40MB).
+Compare sizes: `nginx:latest` (~240MB) vs `nginx:alpine` (~100MB). *(Indicative sizes as shown by `docker images`; they change as the images are updated.)*
 
 ### 4. Inspect an image
 

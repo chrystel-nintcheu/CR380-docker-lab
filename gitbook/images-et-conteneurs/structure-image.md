@@ -28,7 +28,7 @@ RUN apt-get -y install curl
 WORKDIR /usr/share/nginx/html
 ```
 
-Chaque instruction `RUN` crée une **nouvelle couche** dans l'image. C'est pourquoi cette image fait ~250MB.
+Chaque instruction `RUN` crée une **nouvelle couche** dans l'image. C'est pourquoi cette image fait ~350MB.
 
 ## Étapes
 
@@ -50,7 +50,7 @@ docker images
 docker history monimage:structure
 ```
 
-On compte 5 étapes (couches ajoutées par notre Dockerfile) et ~250MB d'espace disque.
+On compte 5 étapes (couches ajoutées par notre Dockerfile) et ~350MB d'espace disque.
 
 ### 4. Lancer le conteneur
 
@@ -116,7 +116,7 @@ RUN apt-get -y install curl
 WORKDIR /usr/share/nginx/html
 ```
 
-Each `RUN` instruction creates a **new layer** in the image. That's why this image is ~250MB.
+Each `RUN` instruction creates a **new layer** in the image. That's why this image is ~350MB.
 
 ## Steps
 
@@ -138,7 +138,7 @@ docker images
 docker history monimage:structure
 ```
 
-You'll see 5 steps (layers added by our Dockerfile) and ~250MB of disk space.
+You'll see 5 steps (layers added by our Dockerfile) and ~350MB of disk space.
 
 ### 4. Run the container
 

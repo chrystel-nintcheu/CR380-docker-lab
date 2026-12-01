@@ -41,7 +41,11 @@ users:
 
 runcmd:
   - echo "CR380 Docker Lab VM ready — $(date)" > /etc/cr380-ready
-  - echo "Run: git clone <repo-url> && cd CR380-docker-lab && sudo ./run-labs.sh --learn"
+  # FR: Cette ligne est entre apostrophes car elle contient « : » ; sans cela,
+  #     YAML la lit comme un dictionnaire et cloud-init échoue (erreur runcmd).
+  # EN: This line is quoted because it contains ": "; without quotes YAML
+  #     parses it as a dictionary and cloud-init fails (runcmd error).
+  - 'echo "Run: git clone <repo-url> && cd CR380-docker-lab && sudo ./run-labs.sh --learn"'
 
 final_message: |
   ===========================================

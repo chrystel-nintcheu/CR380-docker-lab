@@ -69,10 +69,14 @@ sudo systemctl start docker
 ## Vérification
 
 ```bash
-docker --version            # Affiche la version installée
+docker --version            # Docker version 29.x (la dernière version stable du dépôt)
+docker compose version      # plugin Compose (v2+, écrit SANS tiret : « docker compose »)
+docker buildx version       # plugin de build avancé (BuildKit)
 systemctl is-active docker  # Devrait afficher "active"
 sudo docker info            # Informations détaillées du démon
 ```
+
+> ℹ️ Le dépôt APT officiel installe toujours la **dernière version stable** de Docker Engine. Le test automatisé vérifie que la version majeure est au moins celle de `DOCKER_MIN_MAJOR` (voir `config.env`, actuellement 29). L'ancienne commande `docker-compose` (avec tiret, v1) n'existe plus : utilisez `docker compose`.
 
 ## Test automatisé
 
@@ -143,10 +147,14 @@ sudo systemctl start docker
 ## Verification
 
 ```bash
-docker --version            # Shows installed version
+docker --version            # Docker version 29.x (latest stable from the repository)
+docker compose version      # Compose plugin (v2+, written WITHOUT a hyphen: "docker compose")
+docker buildx version       # advanced build plugin (BuildKit)
 systemctl is-active docker  # Should show "active"
 sudo docker info            # Detailed daemon information
 ```
+
+> ℹ️ The official APT repository always installs the **latest stable release** of Docker Engine. The automated test checks that the major version is at least `DOCKER_MIN_MAJOR` (see `config.env`, currently 29). The old `docker-compose` command (with a hyphen, v1) no longer exists: use `docker compose`.
 
 ## Automated test
 

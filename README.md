@@ -32,6 +32,26 @@ sudo ./run-labs.sh --learn --lab 07
 
 ---
 
+## Versions de référence / Reference versions
+
+**FR** : les labs ont été validés (3 exécutions complètes depuis une VM Ubuntu 24.04 vierge, 0 échec) avec les versions ci-dessous. Elles sont centralisées dans [`config.env`](config.env) : c'est le seul fichier à modifier pour changer de version.
+
+**EN**: the labs were validated (3 full runs from a clean Ubuntu 24.04 VM, 0 failures) with the versions below. They are centralized in [`config.env`](config.env): the only file to edit to change a version.
+
+| Composant / Component | Version | Variable `config.env` |
+|-----------------------|---------|-----------------------|
+| Docker Engine | 29.x (dernière stable du dépôt APT officiel / latest stable from the official APT repo) | `DOCKER_MIN_MAJOR` (minimum) |
+| Plugins | `docker compose` v2+, `docker buildx` | — |
+| Image de build / Build image | `ubuntu:noble` | `UBUNTU_VERSION` |
+| Image finale / Final image | `php:8.3-apache-bookworm` | `PHP_VERSION` |
+| Drupal | 11.4.x (Drupal 10 : fin de vie le 9 déc. 2026 / end of life on 9 Dec 2026) | `DRUPAL_VERSION` |
+| Composer | 2.x (`composer:2`) | `IMAGE_COMPOSER` |
+
+> **Windows** : le fichier [`.gitattributes`](.gitattributes) force les fins de ligne LF pour les scripts et Dockerfiles. Sans cela, Git pour Windows les convertit en CRLF et les scripts échouent dans la VM Linux (`$'\r': command not found`).
+> **Windows**: the [`.gitattributes`](.gitattributes) file forces LF line endings for scripts and Dockerfiles. Without it, Git for Windows converts them to CRLF and scripts fail inside the Linux VM (`$'\r': command not found`).
+
+---
+
 ## Progression des labs / Lab Progression
 
 Les labs sont organisés en **5 phases d'apprentissage**. Chaque lab dépend du précédent dans sa phase.
@@ -94,7 +114,7 @@ graph LR
 | 05 | **Docker Hub** | Chercher, télécharger et inspecter des images | Search, pull and inspect images | `docker search nginx && docker pull nginx:alpine` |
 | 06 | **Structure d'image** | Construire une image, inspecter les couches, docker exec | Build an image, inspect layers, docker exec | `docker build -t monimage:structure -f dockerfiles/dockerfile-structure .` |
 | 07 | **Réduire le poids** | Construire une image optimisée, comparer les tailles | Build an optimized image, compare sizes | `docker build -t monimage:structure-slim -f dockerfiles/dockerfile-slim .` |
-| 08 | **Multi-stage** | Construire Drupal 10 avec un build multi-étape | Build Drupal 10 with a multi-stage build | `docker build -t monimage:multi-stage -f dockerfiles/dockerfile-multistage .` |
+| 08 | **Multi-stage** | Construire Drupal 11 avec un build multi-étape | Build Drupal 11 with a multi-stage build | `docker build -t monimage:multi-stage -f dockerfiles/dockerfile-multistage .` |
 | 09 | **ENTRYPOINT & CMD** | Comprendre ENTRYPOINT exec form, CMD, --entrypoint | Understand ENTRYPOINT exec form, CMD, --entrypoint | `docker run img:entrypoint` |
 | 10 | **COPY, ADD & docker cp** | Transférer des fichiers hôte↔conteneur, COPY vs ADD | Transfer files host↔container, COPY vs ADD | `docker cp fichier.txt copyCT:/tmp/` |
 | 11 | **Volumes** | Créer et monter un volume persistant, bind mount | Create and mount a persistent volume, bind mount | `docker volume create www_data` |
@@ -142,7 +162,8 @@ When a test fails, the script shows:
 CR380-docker-lab/
 ├── run-labs.sh               # Lanceur principal / Master runner
 ├── run-teacher-validation.sh # Validation enseignant / Teacher validation
-├── config.env                # Configuration centrale / Central config
+├── config.env                # Configuration centrale (versions, noms, ports) / Central config (versions, names, ports)
+├── .gitattributes            # Fins de ligne LF pour les scripts / LF line endings for scripts
 ├── tests/
 │   ├── _common.sh            # Framework de test / Test framework
 │   ├── 00-preflight.sh       # → 11-volumes.sh  (12 labs)

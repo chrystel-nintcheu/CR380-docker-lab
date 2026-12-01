@@ -14,7 +14,7 @@ Optimiser la taille d'une image Docker en combinant les instructions `RUN` et en
 
 ## Problème
 
-L'image `monimage:structure` du lab précédent fait ~250MB parce que chaque instruction `RUN` crée une couche distincte, y compris le cache APT.
+L'image `monimage:structure` du lab précédent fait ~350MB parce que chaque instruction `RUN` crée une couche distincte, y compris le cache APT.
 
 ## Solution : le Dockerfile slim
 
@@ -91,7 +91,7 @@ Optimize Docker image size by combining `RUN` instructions and cleaning up tempo
 
 ## Problem
 
-The `monimage:structure` image from the previous lab is ~250MB because each `RUN` instruction creates a separate layer, including the APT cache.
+The `monimage:structure` image from the previous lab is ~350MB because each `RUN` instruction creates a separate layer, including the APT cache.
 
 ## Solution: the slim Dockerfile
 

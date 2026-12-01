@@ -55,19 +55,35 @@ ENTRYPOINT ["entrypoint.sh"]
 ### 1. Construire l'image
 
 ```bash
-docker build --build-arg UBUNTU_VERSION=jammy \
-  --build-arg PHP_VERSION=8.2-apache-bookworm \
-  --build-arg DRUPAL_VERSION=10.0.0 \
+docker build --build-arg UBUNTU_VERSION=noble \
+  --build-arg PHP_VERSION=8.3-apache-bookworm \
+  --build-arg DRUPAL_VERSION=11.4.14 \
   -t img:entrypoint -f dockerfiles/dockerfile-entrypoint dockerfiles/
 ```
+
+> ℹ️ Le dossier `dockerfiles/` est le **contexte de build** : c'est là que `COPY entrypoint.sh` va chercher le script.
 
 ### 2. Lancer avec la CMD par défaut
 
 ```bash
-docker run -d --rm -p 8091:80 --name drupal10x img:entrypoint
+docker run -d --rm -p 8091:80 --name drupal11x img:entrypoint
 ```
 
-→ Apache démarre (CMD = `apachectl -D FOREGROUND`)
+→ Apache démarre (CMD = `apachectl -D FOREGROUND`). Attendez quelques secondes, puis testez :
+
+```bash
+curl -sL http://localhost:8091/core/install.php | grep -i drupal | head -3
+```
+
+→ La page d'installation de Drupal 11 répond. Si la commande n'affiche rien, Apache n'a pas fini de démarrer : patientez et recommencez.
+
+### 2b. Voir l'ENTRYPOINT et la CMD enregistrés dans l'image
+
+```bash
+docker image inspect img:entrypoint --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}'
+```
+
+→ `["entrypoint.sh"] ["apachectl","-D","FOREGROUND"]`
 
 ### 3. Supplanter la CMD
 
@@ -140,19 +156,35 @@ ENTRYPOINT ["entrypoint.sh"]
 ### 1. Build the image
 
 ```bash
-docker build --build-arg UBUNTU_VERSION=jammy \
-  --build-arg PHP_VERSION=8.2-apache-bookworm \
-  --build-arg DRUPAL_VERSION=10.0.0 \
+docker build --build-arg UBUNTU_VERSION=noble \
+  --build-arg PHP_VERSION=8.3-apache-bookworm \
+  --build-arg DRUPAL_VERSION=11.4.14 \
   -t img:entrypoint -f dockerfiles/dockerfile-entrypoint dockerfiles/
 ```
+
+> ℹ️ The `dockerfiles/` folder is the **build context**: this is where `COPY entrypoint.sh` looks for the script.
 
 ### 2. Run with default CMD
 
 ```bash
-docker run -d --rm -p 8091:80 --name drupal10x img:entrypoint
+docker run -d --rm -p 8091:80 --name drupal11x img:entrypoint
 ```
 
-→ Apache starts (CMD = `apachectl -D FOREGROUND`)
+→ Apache starts (CMD = `apachectl -D FOREGROUND`). Wait a few seconds, then test:
+
+```bash
+curl -sL http://localhost:8091/core/install.php | grep -i drupal | head -3
+```
+
+→ The Drupal 11 installer page answers. If the command prints nothing, Apache has not finished starting: wait and try again.
+
+### 2b. See the ENTRYPOINT and CMD stored in the image
+
+```bash
+docker image inspect img:entrypoint --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}'
+```
+
+→ `["entrypoint.sh"] ["apachectl","-D","FOREGROUND"]`
 
 ### 3. Override the CMD
 

@@ -58,6 +58,42 @@ Before starting, make sure your machine meets these requirements:
 {% endtab %}
 {% endtabs %}
 
+## Versions de référence / Reference versions
+
+{% tabs %}
+{% tab title="Français" %}
+Les labs ont été validés (3 exécutions complètes, 0 échec) avec :
+
+| Composant | Version |
+| --------- | ------- |
+| Système | Ubuntu 24.04 LTS (noble), amd64 |
+| Docker Engine | 29.x (dernière version stable du dépôt APT officiel) |
+| Plugins | `docker compose` v2+ et `docker buildx` (installés avec Docker) |
+| Image de build (stage 1) | `ubuntu:noble` |
+| Image finale PHP/Apache | `php:8.3-apache-bookworm` |
+| Drupal | 11.4.x (Drupal 10 atteint sa fin de vie le 9 déc. 2026) |
+| Composer | 2.x (`composer:2`) |
+
+Toutes ces versions sont centralisées dans le fichier `config.env` du dépôt.
+{% endtab %}
+
+{% tab title="English" %}
+The labs have been validated (3 full runs, 0 failures) with:
+
+| Component | Version |
+| --------- | ------- |
+| System | Ubuntu 24.04 LTS (noble), amd64 |
+| Docker Engine | 29.x (latest stable from the official APT repository) |
+| Plugins | `docker compose` v2+ and `docker buildx` (installed with Docker) |
+| Build image (stage 1) | `ubuntu:noble` |
+| Final PHP/Apache image | `php:8.3-apache-bookworm` |
+| Drupal | 11.4.x (Drupal 10 reaches end of life on 9 Dec 2026) |
+| Composer | 2.x (`composer:2`) |
+
+All these versions are centralized in the repository's `config.env` file.
+{% endtab %}
+{% endtabs %}
+
 ## Structure du cours
 
 Le cours est divisé en quatre grandes sections :
